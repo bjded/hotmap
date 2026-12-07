@@ -8,14 +8,14 @@
 
 Path of Exile 2 ties a few actions to keys you cannot freely change. Picking up and interacting is always left click, and putting Dodge Roll on Shift breaks Shift + click in the inventory.
 
-HotMap sits between your keyboard and the game and lets you choose what the game receives:
+HotMap sits between your keyboard and the game and lets you choose what the game receives. Two remaps it was made for:
 
 | You press | Game receives | Why |
 | --- | --- | --- |
 | `F` | Left Click | Pick up items and talk to people with a key |
 | `Shift` | `F9` (bound to Dodge Roll in game) | Dodge on Shift without binding Shift in game |
 
-Those two come set up. You can change them, add your own, or remove them.
+HotMap starts with no remaps, so you add only the ones you want.
 
 ### What it does and does not do
 
@@ -52,7 +52,7 @@ To bind a mouse button, click the box once so it reads "Press a key", then click
 ### Dodge Roll on Shift
 
 1. In Path of Exile 2, bind **Dodge Roll** to a key you never press, such as `F9`.
-2. In HotMap, keep the default **Shift ➔ F9** remap.
+2. In HotMap, add a remap with **You Press** set to `Shift` and **Game Receives** set to `F9`.
 
 Shift now dodges, and the game never sees Shift itself.
 

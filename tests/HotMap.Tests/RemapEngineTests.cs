@@ -9,6 +9,8 @@ public class RemapEngineTests
     private static HotMapConfig Config(Action<HotMapConfig>? tweak = null)
     {
         var c = HotMapConfig.Default();
+        c.Remaps.Add(new Remap { Name = "Pick Up and Interact", From = new Chord(F), To = new Chord(Keys.LeftClick) });
+        c.Remaps.Add(new Remap { Name = "Dodge Roll", From = new Chord(Keys.Shift), To = new Chord(F9) });
         c.PauseKey = new Chord(Backslash);
         tweak?.Invoke(c);
         return c;
@@ -251,6 +253,8 @@ public class ConfigTests
     public void Round_trips_through_json()
     {
         var c = HotMapConfig.Default();
+        c.Remaps.Add(new Remap { Name = "Pick Up", From = new Chord('F'), To = new Chord(Keys.LeftClick) });
+        c.Remaps.Add(new Remap { Name = "Dodge", From = new Chord(Keys.Shift), To = new Chord(120) });
         c.PauseKey = new Chord(220);
         var back = ConfigStore.Parse(ConfigStore.Serialize(c));
         Assert.Equal(c.PauseKey, back.PauseKey);
@@ -301,11 +305,13 @@ public class ConfigTests
             var path = Path.Combine(dir.FullName, "config.json");
             File.WriteAllText(path, "{ not json");
             var c = ConfigStore.Load(path);
-            Assert.Equal(2, c.Remaps.Count);
+            Assert.Empty(c.Remaps); // a fresh install starts with no remaps
+            Assert.Equal(HotMapConfig.Default().OpenKey, c.OpenKey);
             Assert.True(File.Exists(path + ".bad"));
 
+            c.Remaps.Add(new Remap { Name = "Pick Up", From = new Chord('F'), To = new Chord(Keys.LeftClick) });
             ConfigStore.Save(path, c);
-            Assert.Equal(2, ConfigStore.Load(path).Remaps.Count);
+            Assert.Single(ConfigStore.Load(path).Remaps);
         }
         finally { dir.Delete(recursive: true); }
     }

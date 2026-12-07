@@ -26,11 +26,6 @@ public sealed class HotMapConfig
 
     public static HotMapConfig Default() => new()
     {
-        Remaps =
-        {
-            new Remap { Name = "Pick Up and Interact", From = new Chord('F'), To = new Chord(Keys.LeftClick) },
-            new Remap { Name = "Dodge Roll", From = new Chord(Keys.Shift), To = new Chord(120) }, // F9
-        },
         OpenKey = new Chord('M', ctrl: true, alt: true),
         PauseKey = new Chord(Keys.Pause),
         PauseInChat = true,
