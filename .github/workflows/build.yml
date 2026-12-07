@@ -15,9 +15,9 @@ jobs:
     permissions:
       contents: write # needed only to attach the app to a release on tag builds
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 10.0.x
 
@@ -27,7 +27,7 @@ jobs:
       - name: Publish
         run: dotnet publish src/HotMap/HotMap.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:EnableCompressionInSingleFile=true -p:DebugType=none -o publish
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: HotMap
           path: publish/HotMap.exe

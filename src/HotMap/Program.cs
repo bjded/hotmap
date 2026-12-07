@@ -4,7 +4,7 @@ namespace HotMap;
 
 internal static class AppInfo
 {
-    public const string Version = "0.1.0";
+    public const string Version = "0.1.1";
 }
 
 internal static class Program
@@ -18,6 +18,12 @@ internal static class Program
         if (args.Length == 2 && args[0] == "--render-toast")
         {
             ToastWindow.RenderSamples(args[1]);
+            foreach (int size in new[] { 16, 20, 24, 32, 40, 48, 64, 256 }) // sources for HotMap.ico
+            {
+                using var art = new Bitmap(size, size);
+                using (var g = Graphics.FromImage(art)) TrayContext.DrawBadge(g, new RectangleF(0, 0, size, size), false);
+                art.Save(Path.Combine(args[1], $"icon-{size}.png"));
+            }
             foreach (bool paused in new[] { false, true })
             {
                 using var icon = TrayContext.DrawIcon(paused);
