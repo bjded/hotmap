@@ -1,0 +1,16 @@
+# Build output
+bin/
+obj/
+publish/
+*.user
+.vs/
+
+# Local builds, scratch files and personal settings
+demos/
+tmp/
+config.json
+
+# Claude
+CLAUDE.md
+CLAUDE.local.md
+.claude/

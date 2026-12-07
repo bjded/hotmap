@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/HotMap.Core/HotMap.Core.csproj" />
+    <Project Path="src/HotMap/HotMap.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/HotMap.Tests/HotMap.Tests.csproj" />
+  </Folder>
+</Solution>

@@ -1,0 +1,419 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>HotMap</title>
+<style>
+  :root {
+    --frame: #131411; --frame-hi: #4d4c43; --inner: #090908; --inner-edge: #3a3933;
+    --band-a: #1c1b18; --band-b: #141311;
+    --label: #c8ab72; --head: #e6dec8; --value: #e9e5d9; --dim: #8b8674;
+    --field: #0b0b0a; --field-edge: #403f39;
+    --btn-edge: #74683f; --btn-text: #e6d9b4; --gold-1: #f4e5ab; --gold-2: #c8a450;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { background: #000; overflow: hidden; }
+  body { font-family: Constantia, "Palatino Linotype", Georgia, serif; color: var(--value); user-select: none; }
+  .sc { font-variant: small-caps; letter-spacing: .04em; }
+  [hidden] { display: none !important; }
+
+  .win {
+    position: relative; width: 640px; margin-top: 30px; padding: 0 22px 16px;
+    background: linear-gradient(#191a16, var(--frame)); border: 1px solid var(--frame-hi);
+    box-shadow: inset 0 0 0 1px #000, inset 0 0 0 2px #26261f;
+  }
+
+  .crest { position: relative; width: 460px; height: 64px; margin: -30px auto 0; cursor: move; }
+  .crest svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  h1 {
+    position: absolute; left: 0; right: 0; top: 19px; text-align: center; font-size: 25px; font-weight: 400; letter-spacing: .14em; line-height: 1;
+    background: linear-gradient(#fff3c4, #e1c377 45%, #a8853f); -webkit-background-clip: text; background-clip: text; color: transparent;
+    filter: drop-shadow(0 1px 0 #000);
+  }
+
+  .x {
+    position: absolute; top: 10px; right: 12px; width: 24px; height: 24px; border-radius: 50%; cursor: pointer;
+    background: radial-gradient(circle at 40% 35%, #9a2a1c, #4a0f0a); border: 1px solid #b89a5a; box-shadow: 0 0 0 1px #000;
+    color: #f1d9b0; font: 12px "Segoe UI", sans-serif;
+  }
+  .x:hover, .x:focus-visible { color: #fff; border-color: var(--gold-1); outline: none; }
+
+  .tabs { display: flex; justify-content: center; gap: 3px; margin: 12px 0 -1px; }
+  .tab {
+    padding: 4px 20px 5px; font: 15px Constantia, Georgia, serif; font-variant: small-caps; letter-spacing: .05em;
+    color: var(--dim); background: #171714; border: 1px solid #2c2b26; border-bottom: 0; cursor: pointer;
+    clip-path: polygon(8px 0, calc(100% - 8px) 0, 100% 100%, 0 100%);
+  }
+  .tab[aria-selected="true"] { color: var(--head); background: #2a2923; }
+  .tab:focus-visible { outline: none; color: var(--gold-1); }
+
+  .panel {
+    background: var(--inner); border: 1px solid var(--inner-edge);
+    box-shadow: inset 0 0 0 1px #000, inset 0 0 0 2px #171613; padding: 14px 10px 14px 16px;
+  }
+  .rows { max-height: 252px; overflow-y: auto; padding-right: 6px; scrollbar-gutter: stable; }
+  .rows::-webkit-scrollbar { width: 5px; }
+  .rows::-webkit-scrollbar-track { background: #171613; }
+  .rows::-webkit-scrollbar-thumb { background: #4a483f; }
+
+  .sechead, .row { display: grid; grid-template-columns: minmax(0, 1fr) 120px 16px 120px 27px 14px; column-gap: 7px; }
+  .sechead { align-items: end; padding: 0 19px 6px 8px; border-bottom: 1px solid #2b2a25; margin-bottom: 8px; }
+  h2 { font-size: 20px; font-weight: 400; color: var(--head); }
+  .sechead span { font-size: 13px; color: var(--dim); text-align: center; padding-bottom: 2px; }
+
+  .row { align-items: center; min-height: 38px; padding: 4px 8px; margin-bottom: 4px; background: linear-gradient(90deg, var(--band-a), var(--band-b)); }
+  .name { font-size: 16px; color: var(--label); white-space: nowrap; }
+  input.name {
+    width: 100%; height: 27px; padding: 0 4px; margin-left: -5px; background: transparent; border: 1px solid transparent;
+    font-family: Constantia, Georgia, serif; outline: none; user-select: text; text-overflow: ellipsis;
+  }
+  input.name:hover { border-color: #33322c; }
+  input.name:focus { border-color: var(--gold-2); background: var(--field); }
+  .row.off .name, .row.off .field { color: #6f6a5b; }
+  .hint { padding: 8px 8px 0; font: 13.5px Candara, "Segoe UI", sans-serif; color: var(--dim); white-space: nowrap; }
+  .empty { padding: 14px 8px; font: 14px Candara, "Segoe UI", sans-serif; color: var(--dim); text-align: center; }
+
+  .field {
+    height: 29px; width: 100%; display: flex; align-items: center; justify-content: center; padding: 0 4px; cursor: pointer;
+    background: var(--field); border: 1px solid var(--field-edge); box-shadow: inset 0 0 0 1px #000;
+    font: 15.5px Candara, "Segoe UI", sans-serif; color: var(--value); white-space: nowrap; overflow: hidden;
+  }
+  .field.unset { color: var(--dim); }
+  .field:hover, .field:focus-visible { border-color: var(--gold-2); outline: none; }
+  .field.listening { border-color: var(--gold-1); color: var(--dim); font-style: italic; }
+  .to { text-align: center; color: #7d7763; font: 14px "Segoe UI Symbol", sans-serif; }
+
+  .tick {
+    justify-self: end; width: 25px; height: 25px; border-radius: 50%; cursor: pointer; padding: 0;
+    background: radial-gradient(circle at 45% 40%, #2f2e29, #0c0c0b); border: 1px solid #6d6a58; box-shadow: inset 0 0 0 2px #000;
+    color: #dccda3; font: 13px "Segoe UI Symbol", sans-serif;
+  }
+  .tick:hover { border-color: var(--gold-2); }
+  .tick:focus-visible { outline: 1px solid var(--gold-2); outline-offset: 2px; }
+
+  .del { width: 14px; height: 18px; padding: 0; border: 0; background: none; color: #8d5a4c; font: 12px "Segoe UI", sans-serif; cursor: pointer; opacity: 0; }
+  .row:hover .del, .del:focus-visible { opacity: 1; }
+  .del:hover, .del:focus-visible { color: #e58a6f; outline: none; }
+
+  .sechead.one { display: block; padding-right: 8px; }
+  .row.set { grid-template-columns: minmax(0, 1fr) 190px; margin-right: 11px; }
+  .row.set .tick { justify-self: start; }
+  .plain { font: 15.5px Candara, "Segoe UI", sans-serif; color: var(--value); }
+  .row.sub { margin-top: -4px; padding-left: 30px; position: relative; }
+  .row.sub::before { content: ""; position: absolute; left: 14px; top: 0; height: 50%; width: 9px; border-left: 1px solid #5a5647; border-bottom: 1px solid #5a5647; }
+  .row.sub .name { font-size: 15px; color: var(--head); }
+  .row.sub.off { opacity: .45; pointer-events: none; }
+
+  .bar { display: flex; gap: 14px; margin-top: 14px; padding: 0 4px; }
+  .btn {
+    flex: 1; height: 34px; cursor: pointer; font: 15px Constantia, Georgia, serif; text-transform: uppercase; letter-spacing: .07em; color: var(--btn-text);
+    background: linear-gradient(#2a2b24, #12130f 45%, #0c0d0a); border: 1px solid var(--btn-edge);
+    box-shadow: inset 0 0 0 1px #000, inset 0 0 0 2px #3a3524, inset 0 6px 8px -4px rgba(255,235,170,.12), 0 0 0 1px #000;
+  }
+  .btn:hover, .btn:focus-visible { color: #fff6da; border-color: var(--gold-2); outline: none; }
+  .btn:disabled { color: #6f6a5b; border-color: #3a3524; cursor: default; opacity: .6; }
+
+  .foot { margin: 11px 4px 0; text-align: center; font: 13px Candara, "Segoe UI", sans-serif; color: var(--dim); min-height: 17px; }
+  .foot b { font-weight: 400; color: var(--label); }
+  .foot.warn { color: #e0a08c; }
+  .ver { position: absolute; right: 26px; bottom: 16px; font: 12px Candara, "Segoe UI", sans-serif; color: #625e50; }
+</style>
+</head>
+<body>
+<main class="win" id="win" role="dialog" aria-labelledby="t">
+  <div class="crest" id="crest">
+    <svg viewBox="0 0 460 64" aria-hidden="true">
+      <defs>
+        <linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6e7ae"/><stop offset=".5" stop-color="#c9a653"/><stop offset="1" stop-color="#7d5e25"/></linearGradient>
+        <linearGradient id="dark" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b2a23"/><stop offset=".5" stop-color="#14140f"/><stop offset="1" stop-color="#0b0b09"/></linearGradient>
+      </defs>
+      <path d="M74 10H386L398 20H408L420 32L408 44H398L386 54H74L62 44H52L40 32L52 20H62Z" fill="url(#dark)" stroke="url(#g)" stroke-width="1.6"/>
+      <path d="M77 15H383L393 24H405L412 32L405 40H393L383 49H77L67 40H55L48 32L55 24H67Z" fill="none" stroke="#c9a653" stroke-opacity=".35" stroke-width="1"/>
+      <g fill="url(#g)" stroke="#1a1408" stroke-width=".8">
+        <path d="M224 10l6-6 6 6-6 6z"/><path d="M224 54l6-6 6 6-6 6z"/>
+        <path d="M34 32l6-6 6 6-6 6z"/><path d="M414 32l6-6 6 6-6 6z"/>
+      </g>
+    </svg>
+    <h1 class="sc" id="t">HotMap</h1>
+  </div>
+  <button class="x" id="x" aria-label="Close">✕</button>
+
+  <div class="tabs" role="tablist" aria-label="HotMap sections">
+    <button class="tab" role="tab" id="tab-remaps" aria-controls="remaps" aria-selected="true">Remaps</button>
+    <button class="tab" role="tab" id="tab-settings" aria-controls="settings" aria-selected="false" tabindex="-1">Settings</button>
+  </div>
+
+  <section class="panel" id="remaps" role="tabpanel" aria-labelledby="tab-remaps">
+    <div class="sechead">
+      <h2 class="sc">Key Remaps</h2><span class="sc">You Press</span><span></span><span class="sc">Game Receives</span><span></span><span></span>
+    </div>
+    <div class="rows" id="rows"></div>
+  </section>
+
+  <section class="panel" id="settings" role="tabpanel" aria-labelledby="tab-settings" hidden>
+    <div class="sechead one"><h2 class="sc">General</h2></div>
+    <div id="general"></div>
+  </section>
+
+  <div class="bar">
+    <button class="btn" id="first-btn">Add Remap</button>
+    <button class="btn" id="save">Save</button>
+    <button class="btn" id="close">Close</button>
+  </div>
+
+  <p class="foot" id="foot" role="status"></p>
+  <span class="ver" id="version"></span>
+</main>
+<script>
+(() => {
+  'use strict';
+  const host = window.chrome && window.chrome.webview;
+  const post = m => { if (host) host.postMessage(m); };
+  const $ = id => document.getElementById(id);
+  const el = (tag, cls) => { const e = document.createElement(tag); if (cls) e.className = cls; return e; };
+  const MOUSE_VK = [1, 4, 2, 5, 6];          // DOM button index -> Windows virtual-key code
+  const MODS = [16, 17, 18];                 // Shift, Ctrl, Alt
+  const IGNORED = [0, 91, 92, 93, 229];      // unknown, Windows keys, menu key, IME
+
+  let cfg = null, defaults = null, names = {}, tab = 'remaps', cap = null, savedState = '';
+
+  // Save is only available while something differs from what was last saved.
+  const refreshSave = () => { if (cfg) $('save').disabled = JSON.stringify(cfg) === savedState; };
+  for (const type of ['click', 'input', 'keydown', 'keyup', 'mouseup'])
+    document.addEventListener(type, () => setTimeout(refreshSave, 0), true);
+
+  const chord = (code, ctrl, shift, alt) => ({ code: code || 0, ctrl: !!ctrl, shift: !!shift, alt: !!alt });
+  function describe(c) {
+    if (!c || !c.code) return '';
+    const p = [];
+    if (c.ctrl) p.push('Ctrl'); if (c.shift) p.push('Shift'); if (c.alt) p.push('Alt');
+    p.push(names[c.code] || 'Key ' + c.code);
+    return p.join(' + ');
+  }
+
+  // ---- press-a-key boxes ---------------------------------------------------------
+  // mode 'single': one key or mouse button, taken the moment it goes down.
+  // mode 'chord' : a key with optional Ctrl / Shift / Alt, or a modifier on its own.
+  // allowClicks  : whether left and right click may be bound (never for control keys).
+  function keyField(get, set, mode, label, allowClicks) {
+    const b = el('button', 'field');
+    b.type = 'button';
+    b.refresh = () => {
+      const text = describe(get());
+      b.textContent = text || 'Set key';
+      b.classList.toggle('unset', !text);
+      b.setAttribute('aria-label', label + ': ' + (text || 'not set') + '. Press Enter to change.');
+    };
+    const begin = () => {
+      endCapture();
+      cap = { el: b, mode, set, pendingMod: 0, allowClicks };
+      b.textContent = 'Press a key';
+      b.classList.add('listening');
+      b.focus();
+    };
+    b.addEventListener('mousedown', e => {
+      e.preventDefault();
+      if (cap && cap.el === b) {
+        const vk = MOUSE_VK[e.button];
+        if (vk && (allowClicks || vk > 2)) finish(chord(vk)); else endCapture();
+      } else begin();
+    });
+    b.addEventListener('keydown', e => {
+      if (!cap && !e.repeat && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); e.stopPropagation(); begin(); }
+    });
+    b.refresh();
+    return b;
+  }
+  function endCapture() {
+    if (!cap) return;
+    const b = cap.el; cap = null;
+    b.classList.remove('listening'); b.refresh();
+  }
+  function finish(c) {
+    if (!cap) return;
+    cap.set(c);
+    endCapture();
+    refreshFoot();
+  }
+  document.addEventListener('keydown', e => {
+    if (!cap) return;
+    e.preventDefault(); e.stopPropagation();
+    if (e.repeat || IGNORED.includes(e.keyCode)) return;
+    if (e.key === 'Escape') { endCapture(); return; }
+    if (cap.mode === 'single') { finish(chord(e.keyCode)); return; }
+    if (MODS.includes(e.keyCode)) { cap.pendingMod = e.keyCode; return; }
+    finish(chord(e.keyCode, e.ctrlKey, e.shiftKey, e.altKey));
+  }, true);
+  document.addEventListener('keyup', e => {
+    if (cap && cap.pendingMod && cap.pendingMod === e.keyCode) finish(chord(e.keyCode));
+  }, true);
+  document.addEventListener('mousedown', e => { if (cap && !cap.el.contains(e.target)) endCapture(); }, true);
+  document.addEventListener('contextmenu', e => e.preventDefault());
+  document.addEventListener('auxclick', e => e.preventDefault());
+  window.addEventListener('blur', endCapture);
+
+  function tick(get, set, label) {
+    const b = el('button', 'tick');
+    b.type = 'button'; b.setAttribute('role', 'switch');
+    const refresh = () => { const on = !!get(); b.setAttribute('aria-checked', String(on)); b.textContent = on ? '✔' : ''; };
+    b.setAttribute('aria-label', label);
+    b.onclick = () => { set(!get()); refresh(); };
+    refresh();
+    return b;
+  }
+
+  // ---- remaps tab ------------------------------------------------------------------
+  function renderRemaps(focusLast) {
+    const rows = $('rows');
+    rows.replaceChildren();
+    if (!cfg.remaps.length) {
+      const p = el('p', 'empty'); p.textContent = 'No remaps yet. Choose Add Remap to make one.';
+      rows.append(p);
+    }
+    for (const r of cfg.remaps) {
+      const row = el('div', 'row' + (r.enabled ? '' : ' off'));
+      const name = el('input', 'name sc');
+      name.value = r.name; name.maxLength = 40; name.spellcheck = false; name.placeholder = 'Name';
+      name.setAttribute('aria-label', 'Remap name');
+      name.oninput = () => { r.name = name.value; };
+      const arrow = el('span', 'to'); arrow.textContent = '➔'; arrow.setAttribute('aria-hidden', 'true');
+      const del = el('button', 'del'); del.type = 'button'; del.textContent = '✕';
+      del.setAttribute('aria-label', 'Delete remap');
+      del.onclick = () => { cfg.remaps.splice(cfg.remaps.indexOf(r), 1); renderRemaps(); refreshFoot(); };
+      row.append(
+        name,
+        keyField(() => r.from, c => { r.from = chord(c.code); }, 'single', 'You press', true),
+        arrow,
+        keyField(() => r.to, c => { r.to = c; }, 'chord', 'Game receives', true),
+        tick(() => r.enabled, v => { r.enabled = v; row.classList.toggle('off', !v); refreshFoot(); }, 'Remap on'),
+        del);
+      rows.append(row);
+    }
+    if (focusLast && rows.lastElementChild) {
+      rows.scrollTop = rows.scrollHeight;
+      const n = rows.lastElementChild.querySelector('input'); if (n) { n.focus(); n.select(); }
+    }
+    reportSize();
+  }
+
+  // ---- settings tab ----------------------------------------------------------------
+  function settingRow(label, control, sub) {
+    const row = el('div', 'row set' + (sub ? ' sub' : ''));
+    const name = el('span', 'name sc'); name.textContent = label;
+    row.append(name, control);
+    return row;
+  }
+  function renderSettings() {
+    const g = $('general');
+    const chatRow = settingRow('Chat Key',
+      keyField(() => cfg.chatKey, c => { cfg.chatKey = chord(c.code); }, 'single', 'Chat key', false), true);
+    chatRow.classList.toggle('off', !cfg.pauseInChat);
+    g.replaceChildren(
+      settingRow('Open HotMap', keyField(() => cfg.openKey, c => { cfg.openKey = c; }, 'chord', 'Open HotMap', false)),
+      settingRow('Pause All Remaps', keyField(() => cfg.pauseKey, c => { cfg.pauseKey = c; }, 'chord', 'Pause all remaps', false)),
+      settingRow('Pause While Typing in Chat',
+        tick(() => cfg.pauseInChat, v => { cfg.pauseInChat = v; chatRow.classList.toggle('off', !v); }, 'Pause while typing in chat')),
+      chatRow,
+      settingRow('Start With Windows', tick(() => cfg.startWithWindows, v => { cfg.startWithWindows = v; }, 'Start with Windows')));
+    reportSize();
+  }
+
+  // ---- shell -----------------------------------------------------------------------
+  function show(name, focusTab) {
+    endCapture();
+    tab = name;
+    const s = name === 'settings';
+    $('remaps').hidden = s; $('settings').hidden = !s;
+    for (const [id, on] of [['tab-remaps', !s], ['tab-settings', s]]) {
+      $(id).setAttribute('aria-selected', String(on)); $(id).tabIndex = on ? 0 : -1;
+    }
+    $('first-btn').textContent = s ? 'Defaults' : 'Add Remap';
+    if (focusTab) $(s ? 'tab-settings' : 'tab-remaps').focus();
+    reportSize();
+  }
+  function refreshFoot() {
+    const seen = new Set(); let clash = null;
+    for (const r of cfg.remaps) {
+      if (!r.enabled || !r.from.code || !r.to.code) continue;
+      if (seen.has(r.from.code)) clash = clash || r.from;
+      seen.add(r.from.code);
+    }
+    const f = $('foot');
+    f.replaceChildren();
+    f.classList.toggle('warn', !!clash);
+    if (clash) { f.textContent = 'Two remaps use ' + describe(clash) + '. Only the first one works.'; return; }
+    const b = el('b'); b.textContent = describe(cfg.openKey);
+    f.append(b, ' opens HotMap');
+  }
+  function reportSize() { post({ type: 'size', height: Math.ceil($('win').getBoundingClientRect().bottom) }); }
+
+  function init(m) {
+    cfg = m.config; defaults = m.defaults; names = m.names || {};
+    savedState = JSON.stringify(cfg); refreshSave();
+    $('version').textContent = m.version ? 'v' + m.version : '';
+    renderRemaps(); renderSettings(); refreshFoot(); show('remaps');
+    $('tab-remaps').focus();
+  }
+
+  $('tab-remaps').onclick = () => show('remaps');
+  $('tab-settings').onclick = () => show('settings');
+  document.querySelector('.tabs').addEventListener('keydown', e => {
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') show(tab === 'remaps' ? 'settings' : 'remaps', true);
+  });
+  $('first-btn').onclick = () => {
+    if (tab === 'remaps') {
+      if (cfg.remaps.length >= 64) return;
+      cfg.remaps.push({ name: 'New Remap', from: chord(0), to: chord(0), enabled: true });
+      renderRemaps(true);
+    } else {
+      for (const k of ['openKey', 'pauseKey', 'pauseInChat', 'chatKey', 'startWithWindows']) cfg[k] = JSON.parse(JSON.stringify(defaults[k]));
+      renderSettings(); refreshFoot();
+    }
+  };
+  $('save').onclick = () => {
+    endCapture();
+    pending = JSON.stringify(cfg);
+    post({ type: 'save', config: cfg });
+  };
+  let pending = '';
+  function saved(ok) {
+    if (!ok) {
+      const f = $('foot'); f.classList.add('warn');
+      f.textContent = 'Could not save. Check that the HotMap folder allows changes.';
+      return;
+    }
+    savedState = pending; refreshSave();
+    refreshFoot();
+    const b = $('save'); b.textContent = 'Saved';
+    setTimeout(() => { b.textContent = 'Save'; }, 1200);
+  }
+  const close = () => post({ type: 'close' });
+  $('close').onclick = close; $('x').onclick = close;
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !cap) close(); });
+  $('crest').addEventListener('mousedown', e => { if (e.button === 0) post({ type: 'drag' }); });
+  new ResizeObserver(reportSize).observe($('win'));
+
+  if (host) {
+    host.addEventListener('message', e => {
+      if (!e.data) return;
+      if (e.data.type === 'init') init(e.data);
+      else if (e.data.type === 'saved') saved(e.data.ok);
+    });
+    post({ type: 'ready' });
+  } else {
+    // Opened directly in a browser: show sample data so the layout can be checked.
+    const sample = {
+      remaps: [
+        { name: 'Pick Up and Interact', from: chord(70), to: chord(1), enabled: true },
+        { name: 'Dodge Roll', from: chord(16), to: chord(120), enabled: true },
+      ],
+      openKey: chord(77, true, false, true), pauseKey: chord(220), pauseInChat: true, chatKey: chord(13), startWithWindows: false,
+    };
+    init({ config: sample, defaults: JSON.parse(JSON.stringify(sample)), version: '0.1.0',
+      names: { 1: 'Left Click', 13: 'Enter', 16: 'Shift', 17: 'Ctrl', 18: 'Alt', 70: 'F', 77: 'M', 120: 'F9', 220: '\\' } });
+    if (location.hash === '#settings') show('settings');
+  }
+})();
+</script>
+</body>
+</html>
